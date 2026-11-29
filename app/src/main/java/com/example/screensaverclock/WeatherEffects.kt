@@ -11,18 +11,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import kotlin.random.Random
 
-enum class WeatherType { SUNNY, RAINY, SNOWY }
+// 如果你之前建了 WeatherType 枚举，这里删掉，用刚才 WeatherRepository.kt 里的那个
 
 @Composable
 fun WeatherEffect(weather: WeatherType) {
     val infiniteTransition = rememberInfiniteTransition()
     
-    // 统一的时间流逝参数
     val progress by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing),
+            animation = tween(2000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         )
     )
@@ -30,11 +29,10 @@ fun WeatherEffect(weather: WeatherType) {
     Box(Modifier.fillMaxSize()) {
         when (weather) {
             WeatherType.SUNNY -> {
-                // 晴天：画个发光的太阳，或者一束光
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = Color.Yellow.copy(alpha = 0.2f),
-                        radius = 200f + progress * 50f,
+                        color = Color.Yellow.copy(alpha = 0.15f),
+                        radius = 250f + progress * 50f,
                         center = Offset(size.width * 0.8f, size.height * 0.2f)
                     )
                 }
@@ -42,11 +40,11 @@ fun WeatherEffect(weather: WeatherType) {
             WeatherType.RAINY -> {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val random = Random(123)
-                    repeat(50) {
+                    repeat(60) {
                         val x = random.nextFloat() * size.width
                         val y = (random.nextFloat() + progress) % 1.5f * size.height
                         drawLine(
-                            color = Color.Cyan.copy(alpha = 0.4f),
+                            color = Color.Cyan.copy(alpha = 0.3f),
                             start = Offset(x, y),
                             end = Offset(x - 20f, y + 100f),
                             strokeWidth = 4f
@@ -57,12 +55,26 @@ fun WeatherEffect(weather: WeatherType) {
             WeatherType.SNOWY -> {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val random = Random(456)
-                    repeat(40) {
+                    repeat(50) {
                         val x = (random.nextFloat() + progress * 0.2f) % 1f * size.width
-                        val y = (random.nextFloat() + progress * 0.5f) % 1.5f * size.height
+                        val y = (random.nextFloat() + progress * 0.3f) % 1.5f * size.height
                         drawCircle(
-                            color = Color.White.copy(alpha = 0.6f),
-                            radius = random.nextFloat() * 8f + 4f,
+                            color = Color.White.copy(alpha = 0.5f),
+                            radius = random.nextFloat() * 6f + 3f,
+                            center = Offset(x, y)
+                        )
+                    }
+                }
+            }
+            WeatherType.CLOUDY, WeatherType.UNKNOWN -> {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val random = Random(789)
+                    repeat(5) {
+                        val x = (random.nextFloat() * size.width + progress * 100f) % size.width
+                        val y = random.nextFloat() * size.height * 0.5f
+                        drawCircle(
+                            color = Color.LightGray.copy(alpha = 0.05f),
+                            radius = 200f,
                             center = Offset(x, y)
                         )
                     }

@@ -40,6 +40,7 @@ fun ClassicClock() {
 }
 
 // 2. DVD 漂移时钟
+// 2. DVD 漂移时钟 (修复版)
 @Composable
 fun DvdClock() {
     var time by remember { mutableStateOf(LocalTime.now()) }
@@ -50,26 +51,53 @@ fun DvdClock() {
         }
     }
 
-    var x by remember { mutableStateOf(100f) }
-    var y by remember { mutableStateOf(100f) }
-    var dx by remember { mutableStateOf(2f) }
-    var dy by remember { mutableStateOf(2f) }
-    var color by remember { mutableStateOf(Color.Cyan) }
-    val colors = listOf(Color.Cyan, Color.Magenta, Color.Yellow, Color.Green, Color.Red)
+    // 使用 BoxWithConstraints 获取真实的屏幕宽高
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val maxWidthPx = constraints.maxWidth.toFloat()
+        val maxHeightPx = constraints.maxHeight.toFloat()
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            withFrameMillis {
-                // 假设屏幕宽高(简单用固定值估算，实际可用 BoxWithConstraints)
-                x += dx
-                y += dy
-                if (x < 0 || x > 800) { dx = -dx; color = colors.random() }
-                if (y < 0 || y > 600) { dy = -dy; color = colors.random() }
+        // 假设文字大概占据的尺寸 (宽约350px, 高约100px)
+        val textWidth = 350f
+        val textHeight = 100f
+
+        var x by remember { mutableStateOf(100f) }
+        var y by remember { mutableStateOf(100f) }
+        var dx by remember { mutableStateOf(4f) }
+        var dy by remember { mutableStateOf(4f) }
+        var color by remember { mutableStateOf(Color.Cyan) }
+        val colors = listOf(Color.Cyan, Color.Magenta, Color.Yellow, Color.Green, Color.Red)
+
+        LaunchedEffect(maxWidthPx, maxHeightPx) {
+            while (true) {
+                withFrameMillis { frameTime ->
+                    x += dx
+                    y += dy
+
+                    // 碰撞右侧和左侧真实边缘
+                    if (x <= 0) {
+                        x = 0f
+                        dx = -dx
+                        color = colors.random()
+                    } else if (x >= maxWidthPx - textWidth) {
+                        x = maxWidthPx - textWidth
+                        dx = -dx
+                        color = colors.random()
+                    }
+
+                    // 碰撞底部和顶部真实边缘
+                    if (y <= 0) {
+                        y = 0f
+                        dy = -dy
+                        color = colors.random()
+                    } else if (y >= maxHeightPx - textHeight) {
+                        y = maxHeightPx - textHeight
+                        dy = -dy
+                        color = colors.random()
+                    }
+                }
             }
         }
-    }
 
-    Box(Modifier.fillMaxSize()) {
         Text(
             text = String.format("%02d:%02d", time.hour, time.minute),
             color = color,
@@ -79,7 +107,6 @@ fun DvdClock() {
         )
     }
 }
-
 // 3. 老式圆盘时钟
 @Composable
 fun AnalogClock() {
