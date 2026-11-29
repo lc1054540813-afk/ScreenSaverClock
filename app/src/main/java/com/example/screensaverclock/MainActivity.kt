@@ -14,14 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.delay
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlin.math.sin
+import kotlin.math.cos
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,12 +68,12 @@ fun ClockScreen() {
         // 背景天气动画
         WeatherEffect(weather)
 
-        // 核心时钟渲染（这里不再加额外的漂移层）
+        // 核心时钟渲染
         when (clockStyle) {
             ClockStyle.CLASSIC -> ClassicClock()
             ClockStyle.DVD -> DvdClock()
             ClockStyle.ANALOG -> {
-                // 只有圆盘时钟居中显示，并且用轻微缓动漂移防烧屏
+                // 圆盘时钟居中显示，轻微缓动漂移防烧屏
                 var phase by remember { mutableStateOf(0f) }
                 LaunchedEffect(Unit) {
                     while(true) { phase += 0.1f; delay(1000) }
