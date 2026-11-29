@@ -53,33 +53,13 @@ enum class ClockStyle { CLASSIC, DVD, ANALOG }
 @Composable
 fun ClockScreen() {
     var clockStyle by remember { mutableStateOf(ClockStyle.CLASSIC) }
-    var weather by remember { mutableStateOf(WeatherType.CLOUDY) } // 默认多云
+    var weather by remember { mutableStateOf(WeatherType.CLOUDY) }
     var showSettings by remember { mutableStateOf(false) }
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
 
     // 打开时获取真实天气
     LaunchedEffect(Unit) {
         weather = WeatherRepository.fetchWeather()
     }
-
-    // 每秒更新时间
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = LocalDateTime.now()
-            delay(1000L - System.currentTimeMillis() % 1000L)
-        }
-    }
-
-    // 缓慢漂移防烧屏
-    var phase by remember { mutableStateOf(0f) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            phase += 0.5f
-            delay(1000)
-        }
-    }
-    val dx = (kotlin.math.sin(phase.toDouble() / 47.0) * 15).toFloat()
-    val dy = (kotlin.math.cos(phase.toDouble() / 71.0) * 10).toFloat()
 
     BoxWithConstraints(
         modifier = Modifier
@@ -87,34 +67,34 @@ fun ClockScreen() {
             .background(Color.Black)
             .clickable { showSettings = !showSettings }
     ) {
-        // 真实天气背景
+        // 背景天气动画
         WeatherEffect(weather)
 
-        // 漂移的时间
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .offset(x = dx.dp, y = dy.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = now.format(DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.CHINA)),
-                    color = Color.Gray,
-                    fontSize = 20.sp,
-                    letterSpacing = 2.sp
-                )
-                Spacer(Modifier.height(20.dp))
-                
-                when (clockStyle) {
-                    ClockStyle.CLASSIC -> ClassicClock()
-                    ClockStyle.DVD -> DvdClock()
-                    ClockStyle.ANALOG -> AnalogClock()
+        // 核心时钟渲染（这里不再加额外的漂移层）
+        when (clockStyle) {
+            ClockStyle.CLASSIC -> ClassicClock()
+            ClockStyle.DVD -> DvdClock()
+            ClockStyle.ANALOG -> {
+                // 只有圆盘时钟居中显示，并且用轻微缓动漂移防烧屏
+                var phase by remember { mutableStateOf(0f) }
+                LaunchedEffect(Unit) {
+                    while(true) { phase += 0.1f; delay(1000) }
+                }
+                val dx = (sin(phase.toDouble() / 5.0) * 30).toFloat()
+                val dy = (cos(phase.toDouble() / 7.0) * 20).toFloat()
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .offset(x = dx.dp, y = dy.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AnalogClock()
                 }
             }
         }
 
-        // 设置面板
+        // 底部设置面板
         if (showSettings) {
             Column(
                 modifier = Modifier
@@ -131,7 +111,6 @@ fun ClockScreen() {
                     Button(onClick = { clockStyle = ClockStyle.ANALOG }) { Text("圆盘") }
                 }
                 Spacer(Modifier.height(10.dp))
-                // 天气现在自动获取，这里只做个展示
                 Text("当前天气: ${when(weather) {
                     WeatherType.SUNNY -> "晴天"
                     WeatherType.RAINY -> "下雨"
