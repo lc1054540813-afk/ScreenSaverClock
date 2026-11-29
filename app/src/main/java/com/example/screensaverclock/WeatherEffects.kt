@@ -16,12 +16,12 @@ import kotlin.random.Random
 fun WeatherEffect(weather: WeatherType) {
     val infiniteTransition = rememberInfiniteTransition()
     
-    // 统一的时间流逝参数 (控制下落速度和飘动)
+    // 使用无限循环线性动画，让时间平滑流逝
     val progress by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = LinearEasing),
+            animation = tween(3000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         )
     )
@@ -29,72 +29,69 @@ fun WeatherEffect(weather: WeatherType) {
     Box(Modifier.fillMaxSize()) {
         when (weather) {
             WeatherType.SUNNY -> {
-                // 晴天：整个屏幕有多个光晕缓缓移动
                 Canvas(modifier = Modifier.fillMaxSize()) {
+                    // 每一帧基于时间计算，保证丝滑
                     val random = Random(111)
-                    repeat(3) { i ->
+                    repeat(4) { i ->
+                        // 基础位置基于随机数
                         val baseX = random.nextFloat() * size.width
                         val baseY = random.nextFloat() * size.height
-                        // 缓慢画圈移动
-                        val x = baseX + sin((progress * 2 * Math.PI + i).toFloat()) * 100f
-                        val y = baseY + kotlin.math.cos((progress * 2 * Math.PI + i).toFloat()) * 100f
+                        
+                        // 叠加正弦波运动，让光晕缓缓浮动（不重置）
+                        val offsetX = sin((progress * 2 * Math.PI + i * 1.5).toFloat()) * 150f
+                        val offsetY = kotlin.math.cos((progress * 2 * Math.PI + i * 1.5).toFloat()) * 150f
                         
                         drawCircle(
-                            color = Color.Yellow.copy(alpha = 0.08f),
+                            color = Color.Yellow.copy(alpha = 0.1f),
                             radius = 250f + random.nextFloat() * 150f,
-                            center = Offset(x, y)
+                            center = Offset(baseX + offsetX, baseY + offsetY)
                         )
                     }
                 }
             }
             WeatherType.RAINY -> {
-                // 下雨：全屏雨滴
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val random = Random(123)
-                    repeat(100) { // 100滴雨
+                    repeat(100) {
                         val x = random.nextFloat() * size.width
-                        // 加上 progress 让雨滴往下落
-                        val y = (random.nextFloat() + progress) % 1.5f * size.height
+                        // 雨滴持续往下落
+                        val y = ((random.nextFloat() + progress) % 1.5f) * size.height
                         drawLine(
-                            color = Color.Cyan.copy(alpha = 0.4f),
+                            color = Color.Cyan.copy(alpha = 0.3f),
                             start = Offset(x, y),
-                            // 雨滴倾斜
-                            end = Offset(x - 30f, y + 150f),
-                            strokeWidth = 5f
+                            end = Offset(x - 20f, y + 100f),
+                            strokeWidth = 3f
                         )
                     }
                 }
             }
             WeatherType.SNOWY -> {
-                // 下雪：全屏雪花飘落
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val random = Random(456)
-                    repeat(80) { // 80片雪花
-                        // x 轴加一点正弦波动，模拟左右飘
+                    repeat(80) {
                         val baseX = random.nextFloat() * size.width
-                        val x = baseX + sin((progress * 4 * Math.PI + baseX).toFloat()) * 40f
-                        val y = (random.nextFloat() + progress * 0.4f) % 1.5f * size.height
+                        // 雪花左右摇摆
+                        val x = baseX + sin((progress * 6 * Math.PI + baseX).toFloat()) * 30f
+                        val y = ((random.nextFloat() + progress * 0.5f) % 1.5f) * size.height
                         
                         drawCircle(
-                            color = Color.White.copy(alpha = 0.7f),
-                            radius = random.nextFloat() * 8f + 4f,
+                            color = Color.White.copy(alpha = 0.6f),
+                            radius = random.nextFloat() * 6f + 3f,
                             center = Offset(x, y)
                         )
                     }
                 }
             }
             WeatherType.CLOUDY, WeatherType.UNKNOWN -> {
-                // 多云：全屏大块云朵阴影飘过
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val random = Random(789)
-                    repeat(6) { i ->
-                        val x = (random.nextFloat() * size.width + progress * 300f * (i + 1)) % (size.width + 400f) - 200f
-                        val y = random.nextFloat() * size.height
-                        
+                    repeat(5) {
+                        val baseX = (random.nextFloat() * size.width + progress * size.width) % (size.width + 400f) - 200f
+                        val baseY = random.nextFloat() * size.height
                         drawCircle(
-                            color = Color.LightGray.copy(alpha = 0.04f),
+                            color = Color.LightGray.copy(alpha = 0.05f),
                             radius = 300f,
-                            center = Offset(x, y)
+                            center = Offset(baseX, baseY)
                         )
                     }
                 }

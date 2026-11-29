@@ -166,7 +166,7 @@ fun AnalogClock() {
     }
 }
 
-// 4. 翻页时钟 (拟物化翻页效果)
+// 4. 翻页时钟 (居中缓慢漂移防烧屏版)
 @Composable
 fun FlipClock() {
     var time by remember { mutableStateOf(LocalTime.now()) }
@@ -177,13 +177,17 @@ fun FlipClock() {
         }
     }
 
-    // 为了防烧屏，加一点轻微漂移
+    // 防烧屏缓慢相位
     var phase by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
-        while (true) { phase += 0.05f; delay(1000) }
+        while (true) {
+            phase += 0.05f
+            delay(1000)
+        }
     }
-    val dx = (sin(phase.toDouble()) * 30).toFloat()
-    val dy = (cos(phase.toDouble()) * 30).toFloat()
+
+    val dx = (sin(phase.toDouble()) * 40).toFloat()
+    val dy = (cos(phase.toDouble()) * 40).toFloat()
 
     Box(
         modifier = Modifier
@@ -191,10 +195,16 @@ fun FlipClock() {
             .offset(x = dx.dp, y = dy.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // 小时
             FlipCard(time.hour.toString().padStart(2, '0'))
-            Text(":", color = Color.White, fontSize = 60.sp, modifier = Modifier.align(Alignment.CenterVertically))
+            // 中间冒号
+            Text(
+                ":", 
+                color = Color.Gray, 
+                fontSize = 60.sp, 
+                modifier = Modifier.align(Alignment.CenterVertically)
+            )
             // 分钟
             FlipCard(time.minute.toString().padStart(2, '0'))
         }
@@ -203,29 +213,23 @@ fun FlipClock() {
 
 @Composable
 fun FlipCard(timeText: String) {
-    // 拟物化的黑色卡片，带一点圆角和阴影
+    // 使用阴影和圆角模拟翻页卡片
     Box(
         modifier = Modifier
-            .width(100.dp)
-            .height(140.dp)
-            .background(Color(0xFF222222), RoundedCornerShape(12.dp))
-            .border(1.dp, Color(0xFF444444), RoundedCornerShape(12.dp)),
+            .width(110.dp)
+            .height(150.dp)
+            .shadow(8.dp, RoundedCornerShape(16.dp)) // 阴影增加立体感
+            .background(Color(0xFF1E1E1E), RoundedCornerShape(16.dp))
+            .border(1.dp, Color(0xFF333333), RoundedCornerShape(16.dp)),
         contentAlignment = Alignment.Center
     ) {
+        // 数字
         Text(
             text = timeText,
             color = Color.White,
             fontSize = 90.sp,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold
-        )
-        // 卡片中间的分割线（模拟翻页卡片的上下两半）
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(Color.Black)
-                .align(Alignment.Center)
         )
     }
 }
