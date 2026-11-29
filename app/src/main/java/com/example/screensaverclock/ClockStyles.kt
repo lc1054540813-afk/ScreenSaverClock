@@ -181,12 +181,8 @@ fun FlipClock() {
     // 防烧屏缓慢相位
     var phase by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
-        while (true) {
-            phase += 0.05f
-            delay(1000)
-        }
+        while (true) { phase += 0.05f; delay(1000) }
     }
-
     val dx = (sin(phase.toDouble()) * 40).toFloat()
     val dy = (cos(phase.toDouble()) * 40).toFloat()
 
@@ -196,18 +192,22 @@ fun FlipClock() {
             .offset(x = dx.dp, y = dy.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             // 小时
             FlipCard(time.hour.toString().padStart(2, '0'))
-            // 中间冒号
-            Text(
-                ":", 
-                color = Color.Gray, 
-                fontSize = 60.sp, 
-                modifier = Modifier.align(Alignment.CenterVertically)
-            )
+            // 冒号
+            Text(":", color = Color.Gray, fontSize = 60.sp)
+
             // 分钟
             FlipCard(time.minute.toString().padStart(2, '0'))
+            // 冒号
+            Text(":", color = Color.Gray, fontSize = 60.sp)
+
+            // 秒数（使用稍小的字号或者同样的卡片，这里保持一致以形成整体感）
+            FlipCard(time.second.toString().padStart(2, '0'))
         }
     }
 }
