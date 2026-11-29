@@ -164,6 +164,7 @@ fun AnalogClock() {
         val secAngle = time.second * (Math.PI / 30) - Math.PI / 2
         drawLine(Color.Red, center, Offset((center.x + radius * 0.8 * cos(secAngle)).toFloat(), (center.y + radius * 0.8 * sin(secAngle)).toFloat()), strokeWidth = 4f)
     }
+}
 
 // 4. 翻页时钟 (拟物化翻页效果)
 @Composable
@@ -227,5 +228,4 @@ fun FlipCard(timeText: String) {
                 .align(Alignment.Center)
         )
     }
-}
 }
