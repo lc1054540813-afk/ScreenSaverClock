@@ -36,4 +36,5 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("com.squareup.okhttp3:okhttp:4.11.0") // 增加网络库
 }
