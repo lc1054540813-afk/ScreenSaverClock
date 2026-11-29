@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class ClockStyle { CLASSIC, DVD, ANALOG }
+enum class ClockStyle { CLASSIC, DVD, ANALOG, FLIP }
 
 @Composable
 fun ClockScreen() {
@@ -73,7 +73,7 @@ fun ClockScreen() {
             ClockStyle.CLASSIC -> ClassicClock()
             ClockStyle.DVD -> DvdClock()
             ClockStyle.ANALOG -> {
-                // 圆盘时钟居中显示，轻微缓动漂移防烧屏
+                // ... 圆盘逻辑保持不动
                 var phase by remember { mutableStateOf(0f) }
                 LaunchedEffect(Unit) {
                     while(true) { phase += 0.1f; delay(1000) }
@@ -82,14 +82,14 @@ fun ClockScreen() {
                 val dy = (cos(phase.toDouble() / 7.0) * 20).toFloat()
 
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset(x = dx.dp, y = dy.dp),
+                    modifier = Modifier.fillMaxSize().offset(x = dx.dp, y = dy.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     AnalogClock()
                 }
             }
+            // 【加在这里】渲染翻页时钟
+            ClockStyle.FLIP -> FlipClock()
         }
 
         // 底部设置面板
@@ -107,6 +107,8 @@ fun ClockScreen() {
                     Button(onClick = { clockStyle = ClockStyle.CLASSIC }) { Text("经典") }
                     Button(onClick = { clockStyle = ClockStyle.DVD }) { Text("DVD") }
                     Button(onClick = { clockStyle = ClockStyle.ANALOG }) { Text("圆盘") }
+                    // 【加在这里】翻页按钮
+                    Button(onClick = { clockStyle = ClockStyle.FLIP }) { Text("翻页") }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text("当前天气: ${when(weather) {

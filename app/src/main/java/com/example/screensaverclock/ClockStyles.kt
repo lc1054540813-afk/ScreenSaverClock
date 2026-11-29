@@ -1,5 +1,8 @@
 package com.example.screensaverclock
 
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -21,7 +24,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// 1. 经典数字时钟 (全屏漫游版)
+// 1. 经典数字时钟 (居中缓慢漂移防烧屏版)
 @Composable
 fun ClassicClock() {
     var time by remember { mutableStateOf(LocalTime.now()) }
@@ -32,54 +35,45 @@ fun ClassicClock() {
         }
     }
 
-    val density = LocalDensity.current
-    val textSize = 80.sp // 大字号
-    val textDp = with(density) { textSize.toDp() }
-    
-    // 粗略估算文字占据的像素宽高
-    val textWidthPx = with(density) { (textDp * 2.5f).toPx() } 
-    val textHeightPx = with(density) { (textDp * 1.2f).toPx() }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxWidthPx = constraints.maxWidth.toFloat()
-        val maxHeightPx = constraints.maxHeight.toFloat()
-        
-        // 初始位置在屏幕中央
-        var x by remember { mutableStateOf((maxWidthPx - textWidthPx) / 2f) }
-        var y by remember { mutableStateOf((maxHeightPx - textHeightPx) / 2f) }
-        
-        // 移动速度，每次刷新移动的像素
-        var dx by remember { mutableStateOf(2.5f) }
-        var dy by remember { mutableStateOf(3.5f) }
-
-        LaunchedEffect(maxWidthPx, maxHeightPx) {
-            while (true) {
-                withFrameMillis {
-                    x += dx
-                    y += dy
-
-                    // 碰到边缘反弹
-                    if (x <= 0) { x = 0f; dx = -dx }
-                    else if (x >= maxWidthPx - textWidthPx) { x = maxWidthPx - textWidthPx; dx = -dx }
-
-                    if (y <= 0) { y = 0f; dy = -dy }
-                    else if (y >= maxHeightPx - textHeightPx) { y = maxHeightPx - textHeightPx; dy = -dy }
-                }
-            }
+    // 防烧屏缓慢相位
+    var phase by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            phase += 0.05f // 控制漂移速度
+            delay(1000)
         }
+    }
 
-        Text(
-            text = String.format("%02d:%02d", time.hour, time.minute),
-            color = Color.White,
-            fontSize = textSize,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Light,
-            // 使用像素级绝对定位
-            modifier = Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-        )
+    // 上下左右画圈漂移，幅度为 40dp，极难察觉但防烧屏
+    val dx = (sin(phase.toDouble()) * 40).toFloat()
+    val dy = (cos(phase.toDouble()) * 40).toFloat()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .offset(x = dx.dp, y = dy.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // 显示日期
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = LocalDateTime.now().format(DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.CHINA)),
+                color = Color.Gray,
+                fontSize = 20.sp,
+                letterSpacing = 2.sp
+            )
+            Spacer(Modifier.height(20.dp))
+            // 显示时间
+            Text(
+                text = String.format("%02d:%02d", time.hour, time.minute),
+                color = Color.White,
+                fontSize = 80.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Light
+            )
+        }
     }
 }
-
 // 2. DVD 漂移时钟 (保留之前的像素级修正)
 @Composable
 fun DvdClock() {
@@ -166,4 +160,68 @@ fun AnalogClock() {
         val secAngle = time.second * (Math.PI / 30) - Math.PI / 2
         drawLine(Color.Red, center, Offset((center.x + radius * 0.8 * cos(secAngle)).toFloat(), (center.y + radius * 0.8 * sin(secAngle)).toFloat()), strokeWidth = 4f)
     }
+
+// 4. 翻页时钟 (拟物化翻页效果)
+@Composable
+fun FlipClock() {
+    var time by remember { mutableStateOf(LocalTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            time = LocalTime.now()
+            delay(1000L - System.currentTimeMillis() % 1000L)
+        }
+    }
+
+    // 为了防烧屏，加一点轻微漂移
+    var phase by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) { phase += 0.05f; delay(1000) }
+    }
+    val dx = (sin(phase.toDouble()) * 30).toFloat()
+    val dy = (cos(phase.toDouble()) * 30).toFloat()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .offset(x = dx.dp, y = dy.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 小时
+            FlipCard(time.hour.toString().padStart(2, '0'))
+            Text(":", color = Color.White, fontSize = 60.sp, modifier = Modifier.align(Alignment.CenterVertically))
+            // 分钟
+            FlipCard(time.minute.toString().padStart(2, '0'))
+        }
+    }
+}
+
+@Composable
+fun FlipCard(timeText: String) {
+    // 拟物化的黑色卡片，带一点圆角和阴影
+    Box(
+        modifier = Modifier
+            .width(100.dp)
+            .height(140.dp)
+            .background(Color(0xFF222222), RoundedCornerShape(12.dp))
+            .border(1.dp, Color(0xFF444444), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = timeText,
+            color = Color.White,
+            fontSize = 90.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold
+        )
+        // 卡片中间的分割线（模拟翻页卡片的上下两半）
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(Color.Black)
+                .align(Alignment.Center)
+        )
+    }
+}
 }
